@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>信州・長野県企業検定クイズ</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #27ae60;
+            --bg-color: #f4f7f6;
+            --error-color: #e74c3c;
+        }
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        #quiz-container {
+            background: white;
+            width: 95%;
+            max-width: 600px;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .hidden { display: none !important; }
+        
+        /* タイトル・テキスト */
+        h1 { font-size: 1.6rem; margin-bottom: 20px; color: var(--accent-color); }
+        .question-text { font-size: 1.15rem; font-weight: bold; margin-bottom: 25px; text-align: left; line-height: 1.7; }
+        .progress { font-size: 0.9rem; color: #7f8c8d; margin-bottom: 10px; }
+
+        /* 選択肢ボタン */
+        .options-container { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            padding: 15px;
+            border: 2px solid #ecf0f1;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+            text-align: left;
+            width: 100%;
+        }
+        .option-btn:hover { background: #f9f9f9; border-color: #bdc3c7; }
+        .option-btn.selected { background: #e8f4fd; border-color: #3498db; font-weight: bold; }
+        
+        /* 共通アクションボタン */
+        .action-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            align-self: center;
+        }
+        .action-btn:active { transform: scale(0.98); }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        /* 解説画面のスタイル */
+        .result-title { font-size: 2rem; font-weight: bold; margin-bottom: 20px; }
+        .correct-text { color: var(--accent-color); }
+        .incorrect-text { color: var(--error-color); }
+        .explanation-box {
+            background-color: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: left;
+            line-height: 1.6;
+            border-left: 5px solid var(--accent-color);
+        }
+        .explanation-label { font-weight: bold; color: var(--primary-color); display: block; margin-bottom: 10px; font-size: 1.1rem; }
+
+        /* スコア画面 */
+        .score-display { font-size: 4rem; font-weight: bold; color: var(--accent-color); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="start-screen">
+        <h1>信州・長野県企業検定クイズ</h1>
+        <p>長野県内の有力企業について学びましょう！<br>（全10問・各10点）</p>
+        <button class="action-btn" id="start-btn">クイズを開始する</button>
+    </div>
+
+    <div id="question-screen" class="hidden">
+        <div class="progress" id="progress-text">第 1 問 / 10</div>
+        <div id="question-text" class="question-text"></div>
+        <div id="options" class="options-container"></div>
+        <button id="submit-btn" class="action-btn" disabled>この企業でいいです！</button>
+    </div>
+
+    <div id="explanation-screen" class="hidden">
+        <div id="judge-text" class="result-title"></div>
+        <div class="explanation-box">
+            <span class="explanation-label">【解説】</span>
+            <div id="explanation-content"></div>
+        </div>
+        <button id="next-btn" class="action-btn">次に進む</button>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1>クイズ終了！</h1>
+        <p>あなたの総合得点は</p>
+        <div id="final-score" class="score-display">0点</div>
+        <p id="result-message"></p>
+        <button class="action-btn" onclick="location.reload()">もう一度挑戦する</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            q: "本社は小諸市。小売業の中で県内NO1の売り上げを誇り、早くからオリジナルブランドの開発・販売も行っている企業は？",
+            options: ["長野県Aコープ", "デリシア", "ツルヤ", "ニシザワ", "綿半"],
+            ans: 2,
+            exp: "本社は小諸市。小売業の中で県内NO1の売り上げを誇り、早くからオリジナルブランドの開発・販売も行っている、県内トップのスーパーマーケットです。"
+        },
+        {
+            q: "スーパーマーケット事業で県内2位。もともと別の2社（マツヤ・アップルランド）が合併して今の形態になり、移動販売等も手掛ける企業は？",
+            options: ["長野県Aコープ", "デリシア", "ツルヤ", "ニシザワ", "綿半"],
+            ans: 1,
+            exp: "以前は「マツヤ」と「アップルランド」が合併して現在のデリシアになりました。経営母体はアルピコグループ。移動スーパー「とくし丸」などの運営も行っています。"
+        },
+        {
+            q: "本社は坂城町。小型の建設機械、特に「ミニショベル」の世界的なパイオニアとして知られ、海外売上比率が非常に高い企業は？",
+            options: ["竹内製作所", "日精樹脂工業", "長野計器", "前田製作所", "ヤマウラ"],
+            ans: 0,
+            exp: "坂城町にある機械メーカーで、ミニショベルを世界で初めて開発しました。欧州や北米など世界中の建設現場でその製品が活躍しています。"
+        },
+        {
+            q: "本社は飯田市。自動車、ロボット、さらには航空機やロケット（H3ロケットなど）の制御パーツにもその製品が採用されている企業は？",
+            options: ["ニデック", "伸和コントロールズ", "多摩川精機", "夏目光学", "太陽工業"],
+            ans: 2,
+            exp: "飯田市に本社を置く精密制御機器のスペシャリストです。角度を検出する「レゾルバ（センサ）」では世界トップクラスのシェアを誇ります。"
+        },
+        {
+            q: "本社は飯綱町。ワイナリーを核とした食のブランドを展開し、和のセレクトショップ「久世福商店」なども運営している企業は？",
+            options: ["軽井沢ブルワリー", "旭松食品", "沢屋", "サンクゼール", "みすずコーポレーション"],
+            ans: 3,
+            exp: "飯綱町から全国・世界へ展開。「サンクゼール」や「久世福商店」を運営し、全国の生産者と協力した商品開発に強みがあります。"
+        },
+        {
+            q: "本社は松本市。セブン-イレブン向けのサンドイッチ、おにぎり、お弁当などを製造する専用工場を県内外に展開している企業は？",
+            options: ["デイリーはやしや", "アサヒブロイラー", "デリカフーズ", "シノブフーズ", "プライムデリカ"],
+            ans: 0,
+            exp: "松本市に本社を置く、県内最大級のデイリーメーカーです。セブン-イレブンのパートナー企業として、信越エリアの食を支えています。"
+        },
+        {
+            q: "本部を上田市に置き、民間からスタートした社会福祉法人としては国内最大級の規模を誇り、多岐にわたる職種が活躍している法人は？",
+            options: ["敬老園", "聖隷福祉事業団", "長野県社会福祉事業団", "慈願会", "豊誠会"],
+            ans: 0,
+            exp: "上田市を拠点に県内各地で福祉施設を運営するマンモス法人です。1970年代に一民間人が私産を投じて設立したのが始まりです。"
+        },
+        {
+            q: "本社は松本市。入院や入所時に必要な衣類・日用品などを「手ぶら」で利用できるレンタルサービス「CSセット」を全国提供している上場企業は？",
+            options: ["株式会社トーカイ", "ワタキューセイモア", "株式会社日本ケアサプライ", "メディカル・ケア・サービス", "株式会社エラン"],
+            ans: 4,
+            exp: "入院準備の負担を軽減する「CSセット」のパイオニアです。松本市からスタートし、現在は全国の主要な医療・介護施設と提携しています。"
+        },
+        {
+            q: "本社は上田市。調剤薬局向けのコンピューターシステム（レセコン）等で全国トップクラスのシェアを誇り、スマホアプリ開発も手掛ける企業は？",
+            options: ["株式会社アピリッツ", "株式会社ズー", "シーティーエス株式会社", "株式会社ネクストジェン", "株式会社システムリサーチ"],
+            ans: 1,
+            exp: "上田市を拠点に、調剤薬局や医療機関向けのシステム開発を行っています。医療のデジタル化（DX）を支える重要な役割を担っています。"
+        },
+        {
+            q: "本社は伊那市。長野県産の「信州産材」を100％使った家づくりを提唱し、独自の「工房のある家」などを提案している企業は？",
+            options: ["サンプロ", "フォレストコーポレーション", "ホクシンハウス", "アルプスピアホーム", "守谷商会"],
+            ans: 1,
+            exp: "伊那市に拠点を置く、長野県の風土に適した住まいを追求する企業です。県内の森林資源を活用することで地域の林業活性化に貢献しています。"
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let selectedOption = null;
+
+    // 各画面要素
+    const screenStart = document.getElementById('start-screen');
+    const screenQuestion = document.getElementById('question-screen');
+    const screenExplan = document.getElementById('explanation-screen');
+    const screenResult = document.getElementById('result-screen');
+
+    // ボタン要素
+    const startBtn = document.getElementById('start-btn');
+    const submitBtn = document.getElementById('submit-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    window.onload = function() {
+        startBtn.onclick = startQuiz;
+        submitBtn.onclick = showExplanation;
+        nextBtn.onclick = nextQuestion;
+    };
+
+    function startQuiz() {
+        screenStart.classList.add('hidden');
+        screenQuestion.classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const data = quizData[currentIdx];
+        document.getElementById('progress-text').innerText = `第 ${currentIdx + 1} 問 / 10`;
+        document.getElementById('question-text').innerText = data.q;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        data.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = `${index + 1}. ${opt}`;
+            btn.onclick = () => selectOption(index, btn);
+            optionsDiv.appendChild(btn);
+        });
+
+        submitBtn.disabled = true;
+        selectedOption = null;
+    }
+
+    function selectOption(idx, btn) {
+        selectedOption = idx;
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        submitBtn.disabled = false;
+    }
+
+    function showExplanation() {
+        const data = quizData[currentIdx];
+        const judgeText = document.getElementById('judge-text');
+        const contentDiv = document.getElementById('explanation-content');
+
+        // 問題画面を隠して、解説画面を表示
+        screenQuestion.classList.add('hidden');
+        screenExplan.classList.remove('hidden');
+
+        if (selectedOption === data.ans) {
+            judgeText.innerText = "○ 正解！";
+            judgeText.className = "result-title correct-text";
+            score += 10;
+        } else {
+            judgeText.innerText = "× 不正解...";
+            judgeText.className = "result-title incorrect-text";
+        }
+
+        contentDiv.innerHTML = `
+            <p style="font-weight:bold; margin-bottom:10px;">正解は：${data.options[data.ans]}</p>
+            <p>${data.exp}</p>
+        `;
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        screenExplan.classList.add('hidden');
+        
+        if (currentIdx < quizData.length) {
+            screenQuestion.classList.remove('hidden');
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        screenResult.classList.remove('hidden');
+        document.getElementById('final-score').innerText = `${score}点`;
+        
+        let msg = "";
+        if(score === 100) msg = "完璧です！信州企業マスター！";
+        else if(score >= 70) msg = "素晴らしい！長野県にかなり詳しいですね！";
+        else msg = "お疲れ様でした！解説を読んでまた挑戦してみてください。";
+        document.getElementById('result-message').innerText = msg;
+    }
+</script>
+
+</body>
+</html>
